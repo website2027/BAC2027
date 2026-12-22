@@ -1,0 +1,11 @@
+{
+  "name": "منصة الأستاذ فوزي بيصار | علوم الطبيعة والحياة",
+  "short_name": "منصة العلوم",
+  "description": "منصة دراسية لمادة العلوم الطبيعية والحياة مع الأستاذ فوزي بيصار - بكالوريا 2027",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0fdf8",
+  "theme_color": "#059669",
+  "dir": "rtl",
+  "lang": "ar"
+}
