@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl" data-theme="emerald">
 <head>
   <meta charset="UTF-8" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#059669" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>منصة الأستاذ فوزي بيصار | علوم الطبيعة والحياة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -9,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --bg-page: #f0fdf8;
@@ -747,6 +751,7 @@
         <button type="button" data-admintab="qcm" onclick="switchAdminTab('qcm')" class="admin-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">QCM بالجملة</button>
         <button type="button" data-admintab="manage" onclick="switchAdminTab('manage')" class="admin-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">إدارة وحذف</button>
         <button type="button" data-admintab="site" onclick="switchAdminTab('site')" class="admin-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">إدارة الموقع</button>
+        <button type="button" data-admintab="cloud" onclick="switchAdminTab('cloud')" class="admin-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">السحابة</button>
       </div>
 
       <!-- Admin Content Body -->
@@ -774,6 +779,7 @@
             <input id="l-images" type="file" accept="image/*" multiple class="hidden" onchange="previewAdminImages(this)" />
           </label>
           <div id="l-images-preview" class="flex gap-2 overflow-x-auto"></div>
+          <input id="l-image-url" type="url" placeholder="أو الصق رابط صورة مباشر (اختياري)..." class="w-full rounded-xl px-3.5 py-2 text-xs border theme-border bg-transparent" />
           <button type="submit" class="w-full py-3 rounded-2xl theme-accent-bg font-extrabold text-sm">نشر الدرس في المنصة</button>
         </form>
 
@@ -797,6 +803,7 @@
             <span id="e-pdf-label" class="text-xs font-bold">إرفاق ملف PDF للتمرين (اختياري)</span>
             <input id="e-pdf" type="file" accept="application/pdf,.pdf" class="hidden" onchange="updateFileLabel(this, 'e-pdf-label')" />
           </label>
+          <input id="e-pdf-url" type="url" placeholder="رابط PDF مباشر أو من Google Drive (الأفضل للنشر السحابي)" class="w-full rounded-xl px-3.5 py-2.5 text-xs border theme-border bg-transparent" />
           <button type="submit" class="w-full py-3 rounded-2xl theme-accent-bg font-extrabold text-sm">إضافة التمرين للمنصة</button>
         </form>
 
@@ -814,6 +821,7 @@
             <span id="b-pdf-label" class="text-xs font-bold">تحميل ملف PDF لموضوع البكالوريا</span>
             <input id="b-pdf" type="file" accept="application/pdf,.pdf" class="hidden" onchange="updateFileLabel(this, 'b-pdf-label')" />
           </label>
+          <input id="b-pdf-url" type="url" placeholder="رابط PDF مباشر أو من Google Drive (يظهر فوراً لجميع التلاميذ)" class="w-full rounded-xl px-3.5 py-2.5 text-xs border theme-border bg-transparent" />
           <button type="submit" class="w-full py-3 rounded-2xl theme-accent-bg font-extrabold text-sm">نشر الموضوع في المنصة</button>
         </form>
 
@@ -869,6 +877,25 @@
             إعادة تعيين قفل المتابعة على واجهة الدخول
           </button>
         </div>
+        <!-- Cloud Sync (Firebase Firestore) -->
+        <div id="admin-section-cloud" class="admin-section hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold text-sm">التحديث الفوري لجميع التلاميذ (Firebase)</h4>
+            <span id="cloud-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700">وضع محلي</span>
+          </div>
+          <p class="text-[11px] theme-muted leading-relaxed">
+            الصق إعدادات مشروعك المجاني من <strong>Firebase Firestore</strong> (كائن JSON) ليصل كل درس أو تمرين أو موضوع بكالوريا أو سؤال QCM تضيفه فوراً إلى هواتف جميع التلاميذ. تبقى <strong>أخطاء كل تلميذ وتقدمه</strong> خاصة به على جهازه.
+          </p>
+          <textarea id="cloud-config-input" rows="6" dir="ltr" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full rounded-xl px-3 py-2.5 text-[11px] font-mono border theme-border bg-transparent"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveCloudConfig()" class="py-2.5 rounded-xl theme-accent-bg text-xs font-extrabold">حفظ وتفعيل السحابة</button>
+            <button type="button" onclick="syncLocalToCloud()" class="py-2.5 rounded-xl theme-card-soft text-xs font-extrabold">رفع المحتوى الحالي للسحابة</button>
+          </div>
+          <button type="button" onclick="disconnectCloud()" class="w-full py-2 rounded-xl border border-rose-500/30 text-rose-600 bg-rose-500/5 text-xs font-bold">فصل الربط السحابي</button>
+          <div class="theme-card-soft rounded-xl p-3 text-[11px] theme-muted leading-relaxed">
+            <strong>ملاحظة لملفات PDF:</strong> يُفضّل رفع ملفات PDF الكبيرة على Google Drive (مشاركة: أي شخص لديه الرابط) ولصق الرابط في خانة رابط PDF عند إضافة التمرين أو الموضوع حتى يعمل بسرعة على كل الهواتف.
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -903,6 +930,21 @@
     ============================================================ */
     const STORAGE_KEY = 'bissar_sci_platform_v1';
     const ADMIN_PASSWORD = 'فوزي بيصار 2027';
+
+    /* ضع إعدادات Firebase الخاصة بك هنا مرة واحدة لتفعيل التحديث الفوري تلقائياً لجميع التلاميذ */
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDh5myt5p6nztctqfdlRICEkXeOJUfVYcY",
+      authDomain: "bac2027-5124c.firebaseapp.com",
+      projectId: "bac2027-5124c",
+      storageBucket: "bac2027-5124c.firebasestorage.app",
+      messagingSenderId: "764461918997",
+      appId: "1:764461918997:web:b0087245a60adf3147971c",
+      measurementId: "G-L3Q9F6VKFH"
+    };
+    const CLOUD_CONFIG_KEY = 'bissar_firebase_config_v1';
+    let fbDb = null;
+    let cloudConnected = false;
+    let cloudUnsubscribers = [];
 
     const UNITS = [
       'تركيب البروتين',
@@ -1885,11 +1927,13 @@
         bac: 'admin-form-bac',
         qcm: 'admin-form-qcm',
         manage: 'admin-section-manage',
-        site: 'admin-section-site'
+        site: 'admin-section-site',
+        cloud: 'admin-section-cloud'
       };
       document.querySelectorAll('.admin-section').forEach(s => s.classList.add('hidden'));
       document.getElementById(map[tab]).classList.remove('hidden');
       if (tab === 'manage') renderAdminManageList();
+      if (tab === 'cloud') renderCloudStatus();
       lucide.createIcons();
     }
 
@@ -1932,9 +1976,12 @@
         body: document.getElementById('l-body').value.trim(),
         images: [...pendingLessonImages]
       };
+      const imgUrl = (document.getElementById('l-image-url')?.value || '').trim();
+      if (imgUrl) lesson.images.push(imgUrl);
       state.lessons.unshift(lesson);
       pendingLessonImages = [];
       saveState();
+      cloudSaveDoc('lessons', lesson);
       e.target.reset();
       document.getElementById('l-images-preview').innerHTML = '';
       updateProgressStats();
@@ -1950,16 +1997,23 @@
         pdfName = pdfInput.files[0].name;
         pdfData = await readFileAsDataURL(pdfInput.files[0]);
       }
-      state.exercises.unshift({
+      const pdfUrl = (document.getElementById('e-pdf-url')?.value || '').trim();
+      const exObj = {
         id: 'e-' + Date.now(),
         title: document.getElementById('e-title').value.trim(),
         unit: document.getElementById('e-unit').value,
         stars: Number(document.getElementById('e-stars').value),
         desc: document.getElementById('e-desc').value.trim(),
-        pdfData,
-        pdfName
-      });
+        pdfData: pdfUrl || pdfData,
+        pdfName: pdfName || (pdfUrl ? 'exercise.pdf' : ''),
+        createdAt: Date.now()
+      };
+      if (pdfData && !pdfUrl && pdfData.length > 700000 && cloudConnected) {
+        showToast('ملف PDF كبير للسحابة: يُنصح باستخدام رابط Google Drive ليظهر لكل التلاميذ.', 'info');
+      }
+      state.exercises.unshift(exObj);
       saveState();
+      cloudSaveDoc('exercises', exObj);
       e.target.reset();
       document.getElementById('e-pdf-label').textContent = 'إرفاق ملف PDF للتمرين (اختياري)';
       updateProgressStats();
@@ -1975,16 +2029,23 @@
         pdfName = pdfInput.files[0].name;
         pdfData = await readFileAsDataURL(pdfInput.files[0]);
       }
-      state.bacTopics.unshift({
+      const pdfUrl = (document.getElementById('b-pdf-url')?.value || '').trim();
+      const bacObj = {
         id: 'b-' + Date.now(),
         title: document.getElementById('b-title').value.trim(),
         unit: document.getElementById('b-unit').value,
         year: document.getElementById('b-year').value.trim() || 'بكالوريا',
         desc: document.getElementById('b-desc').value.trim(),
-        pdfData,
-        pdfName
-      });
+        pdfData: pdfUrl || pdfData,
+        pdfName: pdfName || (pdfUrl ? 'bac-topic.pdf' : ''),
+        createdAt: Date.now()
+      };
+      if (pdfData && !pdfUrl && pdfData.length > 700000 && cloudConnected) {
+        showToast('ملف PDF كبير للسحابة: يُنصح باستخدام رابط Google Drive ليظهر لكل التلاميذ.', 'info');
+      }
+      state.bacTopics.unshift(bacObj);
       saveState();
+      cloudSaveDoc('bacTopics', bacObj);
       e.target.reset();
       document.getElementById('b-pdf-label').textContent = 'تحميل ملف PDF لموضوع البكالوريا';
       updateProgressStats();
@@ -2010,14 +2071,17 @@
         const parts = line.split('|').map(p => p.trim());
         if (parts.length >= 6) {
           const correctNum = Math.min(4, Math.max(1, parseInt(parts[5], 10) || 1)) - 1;
-          state.qcm.push({
+          const qObj = {
             id: `q-${Date.now()}-${idx}`,
             unit,
             question: parts[0],
             options: [parts[1], parts[2], parts[3], parts[4]],
             correct: correctNum,
-            explanation: parts[6] || ''
-          });
+            explanation: parts[6] || '',
+            createdAt: Date.now() + idx
+          };
+          state.qcm.push(qObj);
+          cloudSaveDoc('qcm', qObj);
           added++;
         }
       });
@@ -2055,6 +2119,7 @@
     function deleteItem(kind, id) {
       state[kind] = state[kind].filter(x => x.id !== id);
       saveState();
+      cloudDeleteDoc(kind, id);
       renderAdminManageList();
       updateProgressStats();
       if (state.activeTab === 'quiz') initQuiz(false);
@@ -2081,6 +2146,7 @@
     function saveSiteSettings() {
       state.announcement = document.getElementById('site-announcement-input').value.trim();
       saveState();
+      cloudSaveSettings();
       renderAnnouncement();
       showToast('تم حفظ إعدادات الموقع بنجاح ✓');
     }
@@ -2095,16 +2161,32 @@
     /* ============================================================
        PDF & IMAGE MODALS
     ============================================================ */
+    function normalizePdfUrls(rawUrl) {
+      if (!rawUrl) return { preview: '', download: '' };
+      if (rawUrl.startsWith('data:')) return { preview: rawUrl, download: rawUrl };
+      const driveMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+      if (driveMatch && driveMatch[1]) {
+        const id = driveMatch[1];
+        return {
+          preview: `https://drive.google.com/file/d/${id}/preview`,
+          download: `https://drive.google.com/uc?export=download&id=${id}`
+        };
+      }
+      return { preview: rawUrl, download: rawUrl };
+    }
+
     function openPdfModal(id, type) {
       const list = type === 'exercise' ? state.exercises : state.bacTopics;
       const item = list.find(x => x.id === id);
       if (!item || !item.pdfData) return;
+      const urls = normalizePdfUrls(item.pdfData);
       document.getElementById('pdf-modal-title').textContent = item.title;
       const dl = document.getElementById('pdf-download-link');
-      dl.href = item.pdfData;
+      dl.href = urls.download;
+      dl.target = item.pdfData.startsWith('http') ? '_blank' : '_self';
       dl.download = item.pdfName || 'document.pdf';
       document.getElementById('pdf-modal-body').innerHTML =
-        `<iframe src="${item.pdfData}" class="w-full h-full border-0" title="PDF Viewer"></iframe>`;
+        `<iframe src="${urls.preview}" class="w-full h-full border-0" title="PDF Viewer"></iframe>`;
       openModal('pdf-modal');
     }
 
@@ -2251,7 +2333,169 @@
       switchTab(state.activeTab || 'lessons');
     }
 
+        /* ============================================================
+       FIREBASE CLOUD REAL-TIME SYNC (Firestore)
+    ============================================================ */
+    function getStoredCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.projectId) return parsed;
+        }
+      } catch (e) {}
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      return null;
+    }
+
+    function renderCloudStatus() {
+      const badge = document.getElementById('cloud-status-badge');
+      const input = document.getElementById('cloud-config-input');
+      if (input && !input.value.trim()) {
+        const cfg = getStoredCloudConfig();
+        if (cfg) input.value = JSON.stringify(cfg, null, 2);
+      }
+      if (!badge) return;
+      if (cloudConnected) {
+        badge.textContent = 'متصل بالسحابة ✓';
+        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+      } else {
+        badge.textContent = 'وضع محلي';
+        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700';
+      }
+    }
+
+    function initCloudSync() {
+      const cfg = getStoredCloudConfig();
+      if (!cfg || !cfg.projectId || typeof firebase === 'undefined') {
+        cloudConnected = false;
+        renderCloudStatus();
+        return;
+      }
+      try {
+        cloudUnsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+        cloudUnsubscribers = [];
+        const appName = 'bissarApp';
+        const existing = (firebase.apps || []).find(a => a.name === appName);
+        const app = existing || firebase.initializeApp(cfg, appName);
+        fbDb = app.firestore();
+        cloudConnected = true;
+        renderCloudStatus();
+
+        const collections = ['lessons', 'exercises', 'bacTopics', 'qcm'];
+        collections.forEach(col => {
+          const unsub = fbDb.collection(col).onSnapshot(snap => {
+            if (!snap.empty) {
+              const items = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+              items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              state[col] = items;
+              saveState();
+              updateProgressStats();
+              if (state.activeTab === 'quiz' && col === 'qcm') initQuiz(false);
+              renderCurrentTab();
+            }
+          }, err => {
+            console.warn('Cloud sync error:', col, err);
+          });
+          cloudUnsubscribers.push(unsub);
+        });
+
+        const settingsUnsub = fbDb.collection('siteSettings').doc('main').onSnapshot(doc => {
+          if (doc.exists) {
+            const d = doc.data() || {};
+            if (typeof d.announcement === 'string') state.announcement = d.announcement;
+            if (d.theme) { state.theme = d.theme; applyTheme(); }
+            if (typeof d.customBg === 'string') { state.customBg = d.customBg; applyTheme(); }
+            saveState();
+            renderAnnouncement();
+          }
+        }, () => {});
+        cloudUnsubscribers.push(settingsUnsub);
+      } catch (e) {
+        cloudConnected = false;
+        renderCloudStatus();
+        console.warn('Firebase init failed:', e);
+      }
+    }
+
+    function saveCloudConfig() {
+      const raw = document.getElementById('cloud-config-input').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.projectId || !parsed.apiKey) {
+          showToast('تأكد من وجود apiKey و projectId داخل JSON', 'error');
+          return;
+        }
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(parsed));
+        initCloudSync();
+        showToast('تم تفعيل التحديث السحابي الفوري ✓');
+      } catch (e) {
+        showToast('صيغة JSON غير صحيحة', 'error');
+      }
+    }
+
+    function disconnectCloud() {
+      cloudUnsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+      cloudUnsubscribers = [];
+      try { localStorage.removeItem(CLOUD_CONFIG_KEY); } catch (e) {}
+      fbDb = null;
+      cloudConnected = false;
+      renderCloudStatus();
+      showToast('تم فصل الربط السحابي والعودة للوضع المحلي', 'info');
+    }
+
+    async function cloudSaveDoc(col, obj) {
+      if (!fbDb || !cloudConnected) return;
+      try {
+        const safeObj = Object.assign({}, obj, { createdAt: obj.createdAt || Date.now() });
+        if (JSON.stringify(safeObj).length > 900000) {
+          showToast('الملف أكبر من حد السحابة (1MB) — استخدم رابط Google Drive للـ PDF', 'error');
+          return;
+        }
+        await fbDb.collection(col).doc(String(safeObj.id)).set(safeObj);
+      } catch (e) {
+        showToast('تعذر المزامنة مع السحابة، تحقق من قواعد Firestore', 'error');
+      }
+    }
+
+    async function cloudDeleteDoc(col, id) {
+      if (!fbDb || !cloudConnected) return;
+      try {
+        await fbDb.collection(col).doc(String(id)).delete();
+      } catch (e) {}
+    }
+
+    async function cloudSaveSettings() {
+      if (!fbDb || !cloudConnected) return;
+      try {
+        await fbDb.collection('siteSettings').doc('main').set({
+          announcement: state.announcement || '',
+          theme: state.theme || 'emerald',
+          customBg: (state.customBg && state.customBg.length < 500000) ? state.customBg : ''
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    async function syncLocalToCloud() {
+      if (!fbDb || !cloudConnected) {
+        showToast('فعّل اتصال Firebase أولاً', 'error');
+        return;
+      }
+      let count = 0;
+      for (const col of ['lessons', 'exercises', 'bacTopics', 'qcm']) {
+        for (const item of state[col]) {
+          await cloudSaveDoc(col, item);
+          count++;
+        }
+      }
+      await cloudSaveSettings();
+      showToast(`تم رفع ${count} عنصر إلى السحابة ليظهر لجميع التلاميذ ✓`);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      initCloudSync();
       applyTheme();
       applyLanguage();
       document.getElementById('student-name-input').value = state.studentName === 'تلميذ مجتهد' ? '' : state.studentName;
